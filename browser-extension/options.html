@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevGlass Options</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+
+        .section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .form-group input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .button:hover {
+            opacity: 0.9;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>🧠 DevGlass Options</h1>
+        <p>Configure your AI-powered debugging assistant</p>
+    </div>
+
+    <div class="section">
+        <h3>Server Configuration</h3>
+        <div class="form-group">
+            <label for="logServerUrl">Log Server URL:</label>
+            <input type="text" id="logServerUrl" value="http://localhost:3001" placeholder="http://localhost:3001">
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>Capture Settings</h3>
+        <div class="checkbox-group">
+            <input type="checkbox" id="enableLogging" checked>
+            <label for="enableLogging">Enable console log capture</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="enableScreenshots" checked>
+            <label for="enableScreenshots">Capture screenshots on errors</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="enableAutoCapture" checked>
+            <label for="enableAutoCapture">Auto-capture console methods</label>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>Log Levels</h3>
+        <p>Select which console log levels to capture:</p>
+        <div class="checkbox-group">
+            <input type="checkbox" id="captureLog" checked>
+            <label for="captureLog">console.log</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="captureInfo" checked>
+            <label for="captureInfo">console.info</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="captureWarn" checked>
+            <label for="captureWarn">console.warn</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="captureError" checked>
+            <label for="captureError">console.error</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="captureDebug" checked>
+            <label for="captureDebug">console.debug</label>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>Actions</h3>
+        <button class="button" id="saveSettings">💾 Save Settings</button>
+        <button class="button" id="resetSettings">🔄 Reset to Defaults</button>
+        <button class="button" id="testConnection">🔗 Test Connection</button>
+        <div id="status" class="status"></div>
+    </div>
+
+    <div class="section">
+        <h3>About DevGlass</h3>
+        <p><strong>Version:</strong> 1.0.0</p>
+        <p><strong>Description:</strong> AI-powered debugging assistant for frontend developers</p>
+        <p><strong>Support:</strong> For issues and questions, check the documentation</p>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+
+</html>

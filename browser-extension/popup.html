@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevGlass - AI Debugging Assistant</title>
+    <style>
+        body {
+            width: 350px;
+            min-height: 400px;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .header .subtitle {
+            margin: 5px 0 0;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .status {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.disconnected {
+            background: #f87171;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .controls {
+            padding: 0 20px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+            opacity: 0.9;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.3);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: rgba(255, 255, 255, 0.5);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        .button {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .logs-section {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 8px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .log-entry.error {
+            background: rgba(248, 113, 113, 0.2);
+        }
+
+        .log-entry.warn {
+            background: rgba(251, 191, 36, 0.2);
+        }
+
+        .log-time {
+            opacity: 0.7;
+            font-size: 10px;
+        }
+
+        .footer {
+            padding: 15px 20px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            margin-top: auto;
+        }
+
+        .footer a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            font-size: 11px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            font-size: 11px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 16px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>🧠 DevGlass</h1>
+        <div class="subtitle">AI-Powered Debugging</div>
+    </div>
+
+    <div class="status">
+        <div class="status-indicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Checking connection...</span>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-item">
+            <span class="stat-number" id="logCount">-</span>
+            <span>Logs</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-number" id="errorCount">-</span>
+            <span>Errors</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-number" id="screenshotCount">-</span>
+            <span>Screenshots</span>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Enable Logging</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="enableLogging" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </label>
+        </div>
+
+        <div class="control-group">
+            <label>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Capture Screenshots</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="enableScreenshots" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </label>
+        </div>
+
+        <div class="control-group">
+            <button class="button" id="captureScreenshot">📸 Capture Screenshot Now</button>
+        </div>
+
+        <div class="control-group">
+            <button class="button" id="clearLogs">🗑️ Clear All Logs</button>
+        </div>
+
+        <div class="control-group">
+            <button class="button" id="openDashboard">📊 Open Log Dashboard</button>
+        </div>
+    </div>
+
+    <div class="logs-section">
+        <div style="padding: 10px 20px; font-size: 12px; opacity: 0.8; text-align: center;">
+            Recent Logs
+        </div>
+        <div id="recentLogs">
+            <div style="padding: 20px; text-align: center; opacity: 0.6; font-size: 11px;">
+                No logs captured yet
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <a href="#" id="openOptions">Settings & Configuration</a>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>
