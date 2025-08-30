@@ -18,18 +18,60 @@ class ReactProjectAnalyzer {
     constructor(projectPath = null) {
         this.projectPath = projectPath || process.cwd();
         this.projectName = path.basename(this.projectPath);
+        this.notificationPath = path.join(this.projectPath, '.devglass');
+    }
+
+    // Check for DevGlass notifications in the project
+    checkNotifications() {
+        if (!fs.existsSync(this.notificationPath)) {
+            return { hasNotifications: false, latest: null, count: 0 };
+        }
+
+        try {
+            const latestPath = path.join(this.notificationPath, 'latest.json');
+            const notificationFiles = fs.readdirSync(this.notificationPath)
+                .filter(file => file.startsWith('alert-') && file.endsWith('.json'));
+
+            let latest = null;
+            if (fs.existsSync(latestPath)) {
+                latest = JSON.parse(fs.readFileSync(latestPath, 'utf8'));
+            }
+
+            return {
+                hasNotifications: notificationFiles.length > 0,
+                latest,
+                count: notificationFiles.length
+            };
+        } catch (error) {
+            console.error('Error reading notifications:', error);
+            return { hasNotifications: false, latest: null, count: 0 };
+        }
+    }
+
+    // Get project name from package.json
+    getProjectNameFromPackageJson() {
+        try {
+            const packageJsonPath = path.join(this.projectPath, 'package.json');
+            if (fs.existsSync(packageJsonPath)) {
+                const packageData = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+                return packageData.name || this.projectName;
+            }
+        } catch (error) {
+            console.log('Could not read package.json, using directory name');
+        }
+        return this.projectName;
     }
 
     async fetchLogs() {
         try {
             const fetch = (await import('node-fetch')).default;
-            const response = await fetch(`${DEVGLASS_SERVER}/logs?limit=100`);
+            const projectName = this.getProjectNameFromPackageJson();
+
+            // Fetch logs filtered by project
+            const response = await fetch(`${DEVGLASS_SERVER}/logs?limit=100&project=${encodeURIComponent(projectName)}`);
             const data = await response.json();
 
-            // Filter for React project logs (localhost:3000)
-            return data.logs.filter(log =>
-                log.url && log.url.includes('localhost:3000')
-            );
+            return data.logs;
         } catch (error) {
             console.error('❌ Failed to fetch logs from DevGlass server');
             console.error('Make sure DevGlass log server is running: npm run log-server');
@@ -40,9 +82,13 @@ class ReactProjectAnalyzer {
     async fetchScreenshots() {
         try {
             const fetch = (await import('node-fetch')).default;
-            const response = await fetch(`${DEVGLASS_SERVER}/screenshots`);
-            const screenshots = await response.json();
-            return screenshots;
+            const projectName = this.getProjectNameFromPackageJson();
+
+            // Fetch screenshots for this specific project
+            const response = await fetch(`${DEVGLASS_SERVER}/screenshots/${encodeURIComponent(projectName)}`);
+            const data = await response.json();
+
+            return data.screenshots || [];
         } catch (error) {
             console.error('❌ Failed to fetch screenshots');
             return [];
@@ -87,11 +133,13 @@ class ReactProjectAnalyzer {
         return analysis;
     }
 
-    generateCursorFriendlyReport(analysis, screenshots) {
-        const report = `# 🔍 DevGlass Analysis - ${this.projectName}
+    generateCursorFriendlyReport(analysis, screenshots, notifications) {
+        const projectName = this.getProjectNameFromPackageJson();
+
+        const report = `# 🔍 DevGlass Analysis - ${projectName}
 
 ## 📊 Summary
-- **Project:** ${this.projectName}
+- **Project:** ${projectName}
 - **Path:** ${this.projectPath}
 - **Generated:** ${new Date().toLocaleString()}
 - **Total Logs:** ${analysis.all.length}
@@ -99,6 +147,21 @@ class ReactProjectAnalyzer {
 - **Errors:** ${analysis.errors.length}
 - **Warnings:** ${analysis.warnings.length}
 - **Screenshots:** ${screenshots.length}
+- **DevGlass Notifications:** ${notifications.count}
+
+${notifications.hasNotifications ? `
+## 🔔 DevGlass Notifications
+✅ **Live notifications active** - DevGlass is monitoring this project
+📝 **Latest Alert:** ${new Date(notifications.latest?.timestamp).toLocaleString()}
+📁 **Alert Type:** ${notifications.latest?.type}
+${notifications.latest?.screenshot ? `📸 **Screenshot:** ${notifications.latest.screenshot.filename}` : ''}
+` : `
+## ⚠️ No DevGlass Notifications
+DevGlass notifications not detected. Make sure:
+1. DevGlass log server is running
+2. You've triggered some errors to test the system
+3. The .devglass folder should be created automatically
+`}
 
 ## 🚨 Critical Issues Found
 
@@ -143,14 +206,16 @@ ${analysis.buildErrors.slice(0, 2).map(error => `- ${error.message}`).join('\n')
 ## 📸 Screenshots Captured
 
 ${screenshots.length > 0 ? `
-DevGlass captured ${screenshots.length} screenshots when errors occurred:
-${screenshots.slice(0, 3).map(screenshot => `
+DevGlass captured ${screenshots.length} screenshots for ${projectName}:
+${screenshots.slice(0, 5).map(screenshot => `
 - **${screenshot.filename}** (${new Date(screenshot.timestamp).toLocaleString()})
-  - View: \`open ${path.join(__dirname, '..', 'screenshots', screenshot.filename)}\`
+  - Size: ${Math.round(screenshot.size / 1024)}KB
+  - View: \`open /Users/bishnubista/Projects/dev-glass/screenshots/${projectName}/${screenshot.filename}\`
+  - URL: \`${DEVGLASS_SERVER}/screenshot/${projectName}/${screenshot.filename}\`
 `).join('')}
 
 **🤖 Ask Cursor AI:**
-"I have screenshots of my React app when errors occurred. Should I share them with you to help debug the visual issues?"
+"I have screenshots of my React app when errors occurred. These show the exact visual state when errors happened. Should I share them with you to help debug the visual issues?"
 ` : 'No screenshots captured yet'}
 
 ## 📝 Recent Activity (Last 10 Logs)
@@ -176,6 +241,18 @@ ${analysis.warnings.length > 0 ? `
 - Review console output for optimization opportunities
 ` : ''}
 
+### DevGlass Integration
+${notifications.hasNotifications ? `
+✅ **DevGlass is actively monitoring this project**
+- Check \`.devglass/latest.json\` for real-time updates
+- Notifications appear automatically when errors occur
+` : `
+⚠️ **Set up DevGlass notifications:**
+1. Make sure DevGlass log server is running
+2. Trigger an error in your React app
+3. Check if \`.devglass\` folder gets created
+`}
+
 ## 🤖 AI Prompts for Cursor
 
 ### General Debugging:
@@ -187,43 +264,126 @@ ${analysis.warnings.length > 0 ? `
 ### Performance:
 "Looking at the HMR and build logs, are there any performance improvements I should make to my React development setup?"
 
+### Screenshot Analysis:
+"I have ${screenshots.length} screenshots captured when errors occurred in my React app. How can I use these visual clues to debug the issues more effectively?"
+
 ---
 *Generated by DevGlass - Connect browser logs to your code editor*
-*Log Server: ${DEVGLASS_SERVER} | Screenshots: ${path.join(__dirname, '..', 'screenshots')}*
+*Log Server: ${DEVGLASS_SERVER} | Screenshots: ${DEVGLASS_SERVER}/screenshots/${projectName}*
+*Project folder: screenshots/${projectName}/ | Notifications: ${this.projectPath}/.devglass/latest.json*
 `;
 
         return report;
     }
 
-    async run() {
-        console.log('🚀 DevGlass React Project Analyzer');
-        console.log(`📁 Analyzing: ${this.projectName}`);
-        console.log(`📍 Path: ${this.projectPath}`);
-        console.log('🔍 Fetching logs from DevGlass...\n');
-
+    async generateReport() {
+        console.log('🔍 Fetching logs from DevGlass...');
         const logs = await this.fetchLogs();
         const screenshots = await this.fetchScreenshots();
+        const notifications = this.checkNotifications();
 
-        if (logs.length === 0) {
-            console.log('⚠️  No logs found for localhost:3000');
-            console.log('Make sure:');
-            console.log('1. Your React app is running on localhost:3000');
-            console.log('2. DevGlass browser extension is installed and active');
-            console.log('3. DevGlass log server is running on port 3001');
-            return;
+        if (logs.length === 0 && !notifications.hasNotifications) {
+            return this.generateNoLogsReport();
         }
 
         const analysis = this.analyzeReactLogs(logs);
-        const report = this.generateCursorFriendlyReport(analysis, screenshots);
+        const report = this.generateCursorFriendlyReport(analysis, screenshots, notifications);
 
-        console.log('='.repeat(60));
+        return report;
+    }
+
+    generateNoLogsReport() {
+        const projectName = this.getProjectNameFromPackageJson();
+        const notifications = this.checkNotifications();
+
+        return `# DevGlass Report - No Logs Found
+
+## 📊 Status
+- **Project:** ${projectName}
+- **Generated:** ${new Date().toLocaleString()}
+- **Status:** No logs found for localhost:3000
+- **Notifications:** ${notifications.count} DevGlass alerts
+
+${notifications.hasNotifications ? `
+## 🔔 Recent DevGlass Notifications
+✅ **DevGlass is working** - Found ${notifications.count} notification(s)
+📝 **Latest:** ${new Date(notifications.latest?.timestamp).toLocaleString()}
+📁 **Type:** ${notifications.latest?.type}
+` : ''}
+
+## 🔧 Troubleshooting
+
+1. **Make sure your React app is running:**
+   \`\`\`bash
+   cd ${this.projectPath}
+   npm start
+   \`\`\`
+
+2. **Verify DevGlass browser extension is installed and active**
+
+3. **Check DevGlass log server is running:**
+   \`\`\`bash
+   curl http://localhost:3001/logs?project=${encodeURIComponent(projectName)}
+   \`\`\`
+
+4. **Open your React app in browser:** http://localhost:3000
+
+5. **Trigger some errors to test the system**
+
+## 🤖 Next Steps
+Once logs are being captured, run this script again to get debugging insights.
+
+---
+*DevGlass Project: ${projectName} | Notifications: ${this.projectPath}/.devglass/*
+`;
+    }
+
+    async saveReport(report) {
+        const filename = `devglass-report-${Date.now()}.md`;
+        const filepath = path.join(this.projectPath, filename);
+
+        try {
+            fs.writeFileSync(filepath, report);
+            console.log(`📝 Report saved to: ${filepath}`);
+            return filepath;
+        } catch (error) {
+            console.error('❌ Failed to save report:', error.message);
+            return null;
+        }
+    }
+
+    async run() {
+        const projectName = this.getProjectNameFromPackageJson();
+        console.log('🚀 DevGlass React Project Analyzer');
+        console.log(`📁 Analyzing: ${projectName}`);
+        console.log(`📍 Path: ${this.projectPath}`);
+
+        // Check for notifications first
+        const notifications = this.checkNotifications();
+        if (notifications.hasNotifications) {
+            console.log(`🔔 Found ${notifications.count} DevGlass notification(s)`);
+            console.log(`📝 Latest: ${notifications.latest?.type} at ${new Date(notifications.latest?.timestamp).toLocaleString()}`);
+        }
+
+        console.log('🔍 Fetching logs from DevGlass...\n');
+
+        const report = await this.generateReport();
+        const savedPath = await this.saveReport(report);
+
+        console.log('\n' + '='.repeat(60));
         console.log(report);
         console.log('='.repeat(60));
 
-        console.log(`\n✅ Analysis complete!`);
-        console.log(`📊 Found ${analysis.errors.length} errors, ${analysis.warnings.length} warnings`);
-        console.log(`📸 ${screenshots.length} screenshots available`);
-        console.log(`\n💡 Copy the report above and paste it into Cursor to get AI assistance!`);
+        if (savedPath) {
+            console.log(`\n💡 Tip: Open ${path.basename(savedPath)} in Cursor and ask AI to analyze the report!`);
+        }
+
+        // Show notification status
+        if (notifications.hasNotifications) {
+            console.log(`\n🔔 DevGlass Notifications: Check ${this.projectPath}/.devglass/latest.json for real-time updates`);
+        } else {
+            console.log(`\n⚠️  No DevGlass notifications found. Make sure to trigger some errors to test the system.`);
+        }
     }
 }
 

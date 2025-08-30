@@ -4,63 +4,209 @@
 
 This integration allows you to analyze DevGlass logs, errors, and screenshots using Cursor's AI capabilities for intelligent debugging assistance.
 
-## 🚀 Quick Start
+## 🚀 Quick Start - **NEW: Automatic Diagnostics**
 
-### For React Projects
+### **⚡ Zero-Setup Method (Recommended)**
 
-1. **Make sure DevGlass is running:**
+DevGlass now **automatically creates `agent-diagnostics.md`** in your React project when errors occur!
+
+1. **Start DevGlass:**
    ```bash
-   # In the dev-glass directory
+   cd /path/to/dev-glass
    npm run log-server
    ```
 
 2. **Open your React project in Cursor:**
    ```bash
-   cd /path/to/your/react-project
+   cd /Users/bishnubista/Projects/react-project
    cursor .
    ```
 
-3. **Run the React analyzer from Cursor terminal:**
-   ```bash
-   # Option 1: Analyze current directory
-   node /path/to/dev-glass/cursor-integration/react-project-analyzer.js
-   
-   # Option 2: Specify React project path
-   node /path/to/dev-glass/cursor-integration/react-project-analyzer.js /Users/bishnubista/Projects/react-project
-   ```
+3. **Trigger an error in your React app** (visit localhost:3000, click buttons, etc.)
 
-4. **Get AI assistance:**
-   - Copy the generated report
-   - Paste it into Cursor chat
-   - Ask AI to analyze the errors and suggest fixes
+4. **✨ Magic happens:**
+   - `agent-diagnostics.md` **appears automatically** in your project root
+   - **Cursor AI can see it immediately** - no commands needed!
+   - File contains errors, stack traces, and screenshot paths
+   - Updates automatically when new errors occur
 
-### 1. Generate Live Debugging Report
+5. **Ask Cursor AI:**
+   > "I have errors in my React app. Look at agent-diagnostics.md and help me debug them."
+
+### 🎯 **What You Get Automatically:**
+
+```
+react-project/
+├── src/
+├── package.json
+└── agent-diagnostics.md  ⬅️ **Auto-created by DevGlass**
+```
+
+**Inside `agent-diagnostics.md`:**
+- 🚨 **Current error status** with full stack traces
+- 📸 **Screenshot paths** for visual debugging
+- 🤖 **Pre-written AI prompts** for quick debugging
+- 📋 **Error context** (viewport, timing, etc.)
+- 🔧 **Quick action commands**
+
+## 📋 **DevGlass Capture System**
+
+### What Gets Captured Automatically:
+- ✅ **Console logs** from your React app (localhost:3000)
+- ✅ **JavaScript errors** with full stack traces  
+- ✅ **React errors** and warnings
+- ✅ **Screenshots** when errors occur
+- ✅ **Project-specific organization** by package.json name
+
+### Screenshot Organization:
+```
+dev-glass/screenshots/
+├── error-test-react-app/     ⬅️ Your React project
+│   ├── auto-abc123-*.png
+│   └── auto-def456-*.png
+├── another-project/
+│   └── auto-xyz789-*.png
+```
+
+### Notification System:
+```
+react-project/
+├── .devglass/               ⬅️ DevGlass notifications
+│   ├── latest.json         
+│   ├── alert-*.json
+│   └── .gitignore
+└── agent-diagnostics.md     ⬅️ AI-ready diagnostics
+```
+
+## 🔄 **How It Works**
+
+1. **Error occurs** in your React app
+2. **DevGlass captures:**
+   - Error log with stack trace
+   - Screenshot of the exact moment
+   - Browser context (viewport, timing, etc.)
+3. **Screenshots saved** to `screenshots/your-project-name/`
+4. **Notifications created** in `.devglass/` folder
+5. **`agent-diagnostics.md` updated** automatically
+6. **Cursor sees it** in project context immediately
+
+## 🛠️ **Manual Commands (Optional)**
+
+### Quick Status Check:
 ```bash
-node cursor-integration/generate-report.js
+node /path/to/dev-glass/cursor-integration/check-notifications.js /path/to/react-project
 ```
 
-### 2. Open the Report in Cursor
-The generated file `live-debugging-report.md` contains:
-- ✅ **Executive Summary** - Current system health
-- 📋 **Recent Logs** - Latest console activity  
-- 🚨 **Error Analysis** - Detailed error breakdown
-- 📸 **Screenshot Context** - Visual state during errors
-- 🤖 **AI Prompts** - Ready-to-use analysis questions
-
-### 3. Ask Cursor AI to Analyze
-Use these example prompts in Cursor:
-
-```
-Analyze the errors in this DevGlass report and suggest fixes
+### Generate Diagnostics Manually:
+```bash
+node /path/to/dev-glass/cursor-integration/generate-diagnostics.js /path/to/react-project
 ```
 
-```
-What patterns do you see in these debugging logs?
+### Full Analysis Report:
+```bash
+node /path/to/dev-glass/cursor-integration/react-project-analyzer.js /path/to/react-project
 ```
 
+## 🤖 **Using with Cursor AI**
+
+### **Method 1: Automatic (Recommended)**
+Just open your React project in Cursor after errors occur:
+> "I see agent-diagnostics.md shows React errors. Can you help me fix them?"
+
+### **Method 2: Specific Prompts**
+Use the pre-written prompts from `agent-diagnostics.md`:
+
+**For Error Debugging:**
+> "I have React errors in my application. Based on the stack traces in agent-diagnostics.md: 1. What is the root cause? 2. Which files need fixing? 3. What's the best prevention approach?"
+
+**For Screenshot Analysis:**  
+> "I have screenshots captured when errors occurred. How can I use these visual clues to debug more effectively?"
+
+**For Error Patterns:**
+> "Looking at the error timestamps and stack traces in my diagnostics, are there any patterns I should address?"
+
+## 📸 **Screenshot Integration**
+
+### Viewing Screenshots:
+```bash
+# Open screenshots folder for your project
+open /path/to/dev-glass/screenshots/your-project-name/
+
+# View specific screenshot
+open /path/to/dev-glass/screenshots/your-project-name/auto-abc123-*.png
 ```
-Review the screenshot context and explain what might be causing these errors
+
+### Screenshot Features:
+- ✅ **Automatic capture** when errors occur
+- ✅ **Project-specific folders** (by package.json name)
+- ✅ **Timestamp correlation** with error logs
+- ✅ **Full viewport capture** showing exact error state
+- ✅ **File paths included** in diagnostics
+
+## 🔧 **Setup Requirements**
+
+### DevGlass Components:
+1. **Log Server** (port 3001) - captures and stores logs
+2. **Browser Extension** - injects logging into web pages  
+3. **Project Analyzer** - generates diagnostics files
+
+### React Project Requirements:
+- ✅ Running on `localhost:3000` (standard React dev server)
+- ✅ Chrome browser with DevGlass extension installed
+- ✅ **No modifications** to your React code needed
+- ✅ **No additional dependencies** in your project
+
+## 📊 **Sample agent-diagnostics.md Structure**
+
+```markdown
+# DevGlass Agent Diagnostics
+
+## 🚨 Current Error Status
+**3 recent error(s) detected**
+
+### Error 1: TypeError: Cannot read properties of null
+- Stack trace with file locations
+- Timestamp and context
+
+## 📸 Error Screenshots  
+- auto-abc123-*.png with paths to view
+- Visual context for each error
+
+## 🤖 AI Analysis Prompts
+- Pre-written prompts for quick debugging
+- Specific questions for different error types
 ```
+
+## 🚀 **Workflow Example**
+
+1. **Developer codes** in React app
+2. **Error occurs** → DevGlass **auto-captures** error + screenshot  
+3. **`agent-diagnostics.md` created/updated** in project root
+4. **Developer opens Cursor** → AI immediately sees diagnostics
+5. **AI provides solutions** based on complete error context
+6. **Developer fixes** → diagnostics update automatically
+
+## 🔍 **Troubleshooting**
+
+### No `agent-diagnostics.md` Created:
+1. Ensure DevGlass log server is running: `npm run log-server`
+2. Verify React app is on localhost:3000
+3. Check DevGlass browser extension is active
+4. Trigger an actual error to test the system
+
+### Diagnostics Not Updating:
+1. Check `.devglass/latest.json` for recent activity
+2. Verify error level is "error" (not just warnings)  
+3. Restart log server if needed
+
+### Screenshots Missing:
+1. Check `screenshots/your-project-name/` folder exists
+2. Verify browser extension has screenshot permissions
+3. Ensure errors are actually triggering screenshot capture
+
+---
+
+**🎯 The Goal:** Zero-friction debugging where Cursor AI has immediate access to your React errors and visual context, automatically updated as you develop!
 
 ## 🔧 Available Commands
 
